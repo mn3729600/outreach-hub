@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Outreach Hub">
+  <link rel="apple-touch-icon" href="icon-192.png">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>OmniBot Outreach Hub - Pakistan & Global</title>
@@ -47,6 +53,21 @@
       </button>
     </div>
   </header>
+
+  <!-- Install App Banner -->
+  <div id="pwa-install-banner" class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white px-4 py-2.5 flex items-center justify-between shadow-lg text-sm">
+    <div class="flex items-center gap-2">
+      <i class="fa-solid fa-mobile-screen-button text-lg animate-pulse"></i>
+      <div>
+        <div class="font-bold leading-tight">Phone Screen par Save Karein</div>
+        <div class="text-xs text-emerald-100">Direct app ki tarha chalayein</div>
+      </div>
+    </div>
+    <button id="pwa-install-btn" onclick="triggerPwaInstall()" class="bg-white text-emerald-800 font-bold px-3 py-1.5 rounded-lg shadow hover:bg-emerald-50 text-xs flex items-center gap-1.5 transition">
+      <i class="fa-solid fa-download"></i> Install App
+    </button>
+  </div>
+
 
   <!-- Main Container -->
   <main class="max-w-6xl mx-auto px-4 py-5 space-y-6">
@@ -703,5 +724,41 @@
     document.getElementById('custom-demo-link').value = demoLink;
     renderLeads();
   </script>
+
+<script>
+  let deferredPrompt;
+  const installBanner = document.getElementById("pwa-install-banner");
+  const installBtn = document.getElementById("pwa-install-btn");
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(console.error);
+  }
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (installBanner) installBanner.style.display = "flex";
+  });
+
+  function triggerPwaInstall() {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then((choice) => {
+        if (choice.outcome === "accepted") {
+          if (installBanner) installBanner.style.display = "none";
+        }
+        deferredPrompt = null;
+      });
+    } else {
+      // Fallback instruction popup
+      alert("App ko phone par add karne ke liye:\n1. Chrome ke 3 dots (⋮) par dabayein\n2. Phir "Share..." par dabayein\n3. Wahan "Add to Home screen" select karein!");
+    }
+  }
+
+  window.addEventListener("appinstalled", () => {
+    if (installBanner) installBanner.style.display = "none";
+  });
+</script>
+
 </body>
 </html>
