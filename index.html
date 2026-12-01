@@ -291,7 +291,75 @@
     let templates = JSON.parse(localStorage.getItem('omni_templates') || 'null') || defaultTemplates;
 
     // Initial Sample Database for Pakistan & Global
-    const initialLeads = [
+        const initialLeads = [
+      // Islamabad Grocery & Food Leads (Client Order Bot)
+      {
+        id: 101,
+        system: 'client',
+        name: 'Madina Cash & Carry (Grocery Store)',
+        country: 'PK',
+        city: 'Islamabad',
+        phone: '923005551234',
+        category: 'Grocery Store / Supermarket',
+        automation: 'No Bot (Manual Orders)',
+        rating: '4.5 ⭐ (420 reviews)',
+        status: 'New',
+        notes: 'Takes daily grocery and vegetable orders on WhatsApp manually.'
+      },
+      {
+        id: 102,
+        system: 'client',
+        name: 'Save Mart Supermarket & Grocery',
+        country: 'PK',
+        city: 'Islamabad',
+        phone: '923335559876',
+        category: 'Grocery Store & Mart',
+        automation: 'No Bot (Manual Orders)',
+        rating: '4.6 ⭐ (890 reviews)',
+        status: 'New',
+        notes: 'G-9 Markaz. Busy home delivery orders via WhatsApp chat.'
+      },
+      {
+        id: 103,
+        system: 'client',
+        name: 'Shaheen Chemist & Super Grocers',
+        country: 'PK',
+        city: 'Islamabad',
+        phone: '923215554321',
+        category: 'Grocery & Pharmacy',
+        automation: 'No Bot (Manual Orders)',
+        rating: '4.7 ⭐ (650 reviews)',
+        status: 'New',
+        notes: 'F-6 Super Market. High volume delivery inquiries.'
+      },
+      {
+        id: 3,
+        system: 'client',
+        name: 'Kababish Grill Corner',
+        country: 'PK',
+        city: 'Islamabad',
+        phone: '923334567890',
+        category: 'BBQ & Restaurant',
+        automation: 'No Bot (Manual Orders)',
+        rating: '4.3 ⭐ (210 reviews)',
+        status: 'New',
+        notes: 'Takes dinner delivery orders on WhatsApp.'
+      },
+      // Rawalpindi Grocery & Food
+      {
+        id: 104,
+        system: 'client',
+        name: 'Rawal Mart & Fresh Grocery Store',
+        country: 'PK',
+        city: 'Rawalpindi',
+        phone: '923455112233',
+        category: 'Grocery Store',
+        automation: 'No Bot (Manual Orders)',
+        rating: '4.4 ⭐ (310 reviews)',
+        status: 'New',
+        notes: 'Saddar. Daily household grocery delivery.'
+      },
+      // Lahore Leads
       {
         id: 1,
         system: 'client',
@@ -306,6 +374,20 @@
         notes: 'Takes manual orders on WhatsApp. Very busy in evening.'
       },
       {
+        id: 105,
+        system: 'client',
+        name: 'Jalal Sons Supermarket & Bakery',
+        country: 'PK',
+        city: 'Lahore',
+        phone: '923011122334',
+        category: 'Grocery Store & Bakery',
+        automation: 'No Bot (Manual Orders)',
+        rating: '4.7 ⭐ (1200 reviews)',
+        status: 'New',
+        notes: 'Gulberg. High daily orders via phone & WhatsApp.'
+      },
+      // Karachi Leads
+      {
         id: 2,
         system: 'client',
         name: 'Gourmet Sweets & Bakers',
@@ -319,18 +401,19 @@
         notes: 'Customers ask for custom cake menus manually.'
       },
       {
-        id: 3,
+        id: 106,
         system: 'client',
-        name: 'Kababish Grill Corner',
+        name: 'Imtiaz Super Market Express',
         country: 'PK',
-        city: 'Islamabad',
-        phone: '923334567890',
-        category: 'BBQ & Restaurant',
+        city: 'Karachi',
+        phone: '923122233445',
+        category: 'Grocery Store & Mart',
         automation: 'No Bot (Manual Orders)',
-        rating: '4.3 ⭐ (210 reviews)',
-        status: 'Contacted',
-        notes: 'Contacted on WhatsApp on Monday.'
+        rating: '4.5 ⭐ (1540 reviews)',
+        status: 'New',
+        notes: 'Household delivery orders taken manually.'
       },
+      // International Client Bot Leads
       {
         id: 4,
         system: 'client',
@@ -343,6 +426,19 @@
         rating: '4.7 ⭐ (450 reviews)',
         status: 'New',
         notes: 'High delivery volume, needs automated order intake.'
+      },
+      {
+        id: 107,
+        system: 'client',
+        name: 'Green Market Organic Grocers',
+        country: 'US',
+        city: 'New York',
+        phone: '12125550244',
+        category: 'Grocery Store / Market',
+        automation: 'No Bot (Manual Orders)',
+        rating: '4.8 ⭐ (510 reviews)',
+        status: 'New',
+        notes: 'Local organic delivery orders handled via messaging.'
       },
       {
         id: 5,
@@ -425,10 +521,27 @@
       }
     ];
 
-    let leads = JSON.parse(localStorage.getItem('omni_leads') || 'null');
-    if (!leads || leads.length === 0) {
-      leads = initialLeads;
+    const LEADS_VERSION = 'v3_islamabad_grocery';
+    let storedLeads = JSON.parse(localStorage.getItem('omni_leads') || 'null');
+    let leads = [];
+
+    if (!storedLeads || storedLeads.length === 0 || localStorage.getItem('omni_leads_ver') !== LEADS_VERSION) {
+      // Merge stored custom leads with new initialLeads
+      const map = new Map();
+      initialLeads.forEach(item => map.set(item.id, item));
+      if (storedLeads && Array.isArray(storedLeads)) {
+        storedLeads.forEach(item => {
+          // preserve user edits or custom added leads
+          if (!map.has(item.id) || item.status !== 'New') {
+            map.set(item.id, item);
+          }
+        });
+      }
+      leads = Array.from(map.values());
       localStorage.setItem('omni_leads', JSON.stringify(leads));
+      localStorage.setItem('omni_leads_ver', LEADS_VERSION);
+    } else {
+      leads = storedLeads;
     }
 
     function switchSystem(sys) {
@@ -486,11 +599,30 @@
       document.getElementById('count-visible').innerText = filtered.length;
 
       if (filtered.length === 0) {
+        const queryTerm = searchQuery || "Grocery store";
+        const cityTerm = cityFilter || (countryFilter === "PK" ? "Islamabad" : "");
+        const mapsQuery = encodeURIComponent(queryTerm + (cityTerm ? " in " + cityTerm : ""));
         container.innerHTML = `
-          <div class="bg-slate-800 rounded-2xl p-10 text-center border border-slate-700/80">
-            <i class="fa-solid fa-store-slash text-4xl text-slate-600 mb-3"></i>
-            <h3 class="font-bold text-slate-300">No stores found</h3>
-            <p class="text-xs text-slate-500 mt-1">Try changing filters or click "Generate Target Leads" above.</p>
+          <div class="bg-slate-800/90 rounded-2xl p-8 text-center border border-slate-700/80 space-y-4">
+            <div class="w-14 h-14 bg-slate-700/50 rounded-2xl flex items-center justify-center mx-auto text-amber-400 text-2xl">
+              <i class="fa-solid fa-store-slash"></i>
+            </div>
+            <div>
+              <h3 class="font-bold text-slate-200 text-base">Koi Store nahi mila</h3>
+              <p class="text-xs text-slate-400 mt-1">Aapke filter ya search ("${searchQuery || cityFilter || 'all'}") ke mutabiq filhal leads nahi hain.</p>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-2 pt-2">
+              <a href="https://www.google.com/maps/search/${mapsQuery}" target="_blank" 
+                class="bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs px-4 py-2.5 rounded-xl shadow flex items-center gap-2 transition active:scale-95">
+                <i class="fa-solid fa-map-location-dot"></i> Google Maps par "${queryTerm}${cityTerm ? ' ' + cityTerm : ''}" dhoondein
+              </a>
+              <button onclick="clearSearchFilters()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs px-4 py-2.5 rounded-xl border border-slate-600 transition flex items-center gap-2">
+                <i class="fa-solid fa-rotate-left"></i> Filters Clear Karein
+              </button>
+              <button onclick="openAddModalWithQuery()" class="bg-slate-700 hover:bg-slate-600 text-emerald-400 text-xs px-4 py-2.5 rounded-xl border border-slate-600 transition flex items-center gap-2">
+                <i class="fa-solid fa-plus"></i> Naya Store Add Karein
+              </button>
+            </div>
           </div>
         `;
         return;
@@ -509,9 +641,6 @@
         const langBadge = isUrdu 
           ? `<button onclick="toggleLeadLang(${lead.id})" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 text-[10px] px-2 py-0.5 rounded-full font-bold flex items-center gap-1 transition" title="Tap to switch to English">🇵🇰 Roman Urdu <i class="fa-solid fa-arrows-rotate text-[8px]"></i></button>`
           : `<button onclick="toggleLeadLang(${lead.id})" class="bg-blue-500/15 hover:bg-blue-500/25 text-blue-300 border border-blue-500/40 text-[10px] px-2 py-0.5 rounded-full font-bold flex items-center gap-1 transition" title="Tap to switch to Urdu">🌐 English <i class="fa-solid fa-arrows-rotate text-[8px]"></i></button>`;
-        const langBadge = isUrdu 
-          ? '<span class="bg-amber-500/10 text-amber-400 border border-amber-500/30 text-[10px] px-2 py-0.5 rounded-full font-medium">🇵🇰 Roman Urdu Pitch</span>'
-          : '<span class="bg-blue-500/10 text-blue-400 border border-blue-500/30 text-[10px] px-2 py-0.5 rounded-full font-medium">🌐 English Pitch</span>';
 
         const statusColors = {
           'New': 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
@@ -673,6 +802,27 @@
     }
 
     // Modal Add Lead logic
+    
+    function clearSearchFilters() {
+      document.getElementById('search-query').value = '';
+      document.getElementById('filter-city').value = '';
+      document.getElementById('filter-status').value = 'all';
+      renderLeads();
+    }
+
+    function openAddModalWithQuery() {
+      const q = document.getElementById('search-query').value.trim();
+      const city = document.getElementById('filter-city').value.trim();
+      openAddModal();
+      if (q) {
+        document.getElementById('add-category').value = q;
+        document.getElementById('add-name').value = q;
+      }
+      if (city) {
+        document.getElementById('add-city').value = city;
+      }
+    }
+
     function openAddModal() {
       document.getElementById('add-name').value = '';
       document.getElementById('add-phone').value = '';
@@ -806,7 +956,7 @@
       });
     } else {
       // Fallback instruction popup
-      alert("App ko phone par add karne ke liye:\n1. Chrome ke 3 dots (⋮) par dabayein\n2. Phir "Share..." par dabayein\n3. Wahan "Add to Home screen" select karein!");
+      alert('App ko phone par add karne ke liye:\n1. Chrome ke 3 dots (⋮) par dabayein\n2. Phir Share... par dabayein\n3. Wahan Add to Home screen select karein!');
     }
   }
 
