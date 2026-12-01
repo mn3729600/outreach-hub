@@ -137,6 +137,15 @@
             <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-500 text-xs"></i>
           </div>
         </div>
+        <!-- Language Override Filter -->
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Pitch Language</label>
+          <select id="filter-lang" onchange="renderLeads()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-emerald-500 font-medium">
+            <option value="auto">⚡ Auto (PK/IN = Urdu, Global = English)</option>
+            <option value="en">🌐 English (Worldwide)</option>
+            <option value="ur">🇵🇰 Roman Urdu</option>
+          </select>
+        </div>
       </div>
 
       <!-- Quick Action Buttons -->
@@ -489,7 +498,17 @@
 
       let html = '';
       filtered.forEach(lead => {
-        const isUrdu = (lead.country === 'PK' || lead.country === 'IN');
+        const globalLang = document.getElementById("filter-lang") ? document.getElementById("filter-lang").value : "auto";
+        let isUrdu = false;
+        if (lead.preferredLang === "ur") isUrdu = true;
+        else if (lead.preferredLang === "en") isUrdu = false;
+        else if (globalLang === "ur") isUrdu = true;
+        else if (globalLang === "en") isUrdu = false;
+        else isUrdu = (lead.country === "PK" || lead.country === "IN");
+
+        const langBadge = isUrdu 
+          ? `<button onclick="toggleLeadLang(${lead.id})" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 text-[10px] px-2 py-0.5 rounded-full font-bold flex items-center gap-1 transition" title="Tap to switch to English">🇵🇰 Roman Urdu <i class="fa-solid fa-arrows-rotate text-[8px]"></i></button>`
+          : `<button onclick="toggleLeadLang(${lead.id})" class="bg-blue-500/15 hover:bg-blue-500/25 text-blue-300 border border-blue-500/40 text-[10px] px-2 py-0.5 rounded-full font-bold flex items-center gap-1 transition" title="Tap to switch to Urdu">🌐 English <i class="fa-solid fa-arrows-rotate text-[8px]"></i></button>`;
         const langBadge = isUrdu 
           ? '<span class="bg-amber-500/10 text-amber-400 border border-amber-500/30 text-[10px] px-2 py-0.5 rounded-full font-medium">🇵🇰 Roman Urdu Pitch</span>'
           : '<span class="bg-blue-500/10 text-blue-400 border border-blue-500/30 text-[10px] px-2 py-0.5 rounded-full font-medium">🌐 English Pitch</span>';
@@ -560,11 +579,27 @@
       container.innerHTML = html;
     }
 
+    
+    function toggleLeadLang(leadId) {
+      const lead = leads.find(l => l.id === leadId);
+      if (!lead) return;
+      const currentIsUrdu = lead.preferredLang ? (lead.preferredLang === "ur") : (lead.country === "PK" || lead.country === "IN");
+      lead.preferredLang = currentIsUrdu ? "en" : "ur";
+      saveLeads();
+      renderLeads();
+    }
+
     function sendStepMessage(leadId, step) {
       const lead = leads.find(l => l.id === leadId);
       if (!lead) return;
 
-      const isUrdu = (lead.country === "PK" || lead.country === "IN");
+      const globalLang = document.getElementById("filter-lang") ? document.getElementById("filter-lang").value : "auto";
+      let isUrdu = false;
+      if (lead.preferredLang === "ur") isUrdu = true;
+      else if (lead.preferredLang === "en") isUrdu = false;
+      else if (globalLang === "ur") isUrdu = true;
+      else if (globalLang === "en") isUrdu = false;
+      else isUrdu = (lead.country === "PK" || lead.country === "IN");
       const sysTemplates = templates[activeSystem] || defaultTemplates[activeSystem];
       
       let text = "";
