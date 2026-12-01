@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>OmniBot Outreach Hub - Pakistan & Global</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body { -webkit-tap-highlight-color: transparent; }
+    .tab-active { border-bottom: 3px solid #10b981; color: #10b981; font-weight: 700; }
+  </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-20">
+
+  <!-- Top Bar -->
+  <header class="bg-slate-800 border-b border-slate-700 sticky top-0 z-40 px-4 py-3 shadow-md">
+    <div class="max-w-6xl mx-auto flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center text-white shadow-lg">
+          <i class="fa-solid fa-paper-plane text-lg"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-lg leading-tight text-white flex items-center gap-2">
+            Outreach Hub <span class="text-xs bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/30">Dual System</span>
+          </h1>
+          <p class="text-xs text-slate-400">Client Order Bot & Purchase Bot Lead Finder</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="exportData()" class="text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg border border-slate-600 flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-download"></i> <span class="hidden sm:inline">Export</span>
+        </button>
+        <button onclick="openAddModal()" class="text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-medium px-3 py-1.5 rounded-lg shadow flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-plus"></i> <span>Add Lead</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs: Client Bot vs Purchase Bot -->
+    <div class="max-w-6xl mx-auto mt-3 flex border-b border-slate-700">
+      <button id="tab-client" onclick="switchSystem('client')" class="flex-1 py-2.5 text-center text-sm font-semibold transition flex items-center justify-center gap-2 tab-active">
+        <i class="fa-solid fa-utensils"></i> System 1: Client Order Bot
+      </button>
+      <button id="tab-purchase" onclick="switchSystem('purchase')" class="flex-1 py-2.5 text-center text-sm font-semibold text-slate-400 hover:text-slate-200 transition flex items-center justify-center gap-2">
+        <i class="fa-solid fa-bag-shopping"></i> System 2: Purchase Chatbot
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-6xl mx-auto px-4 py-5 space-y-6">
+
+    <!-- Active System Banner -->
+    <div id="system-banner" class="bg-gradient-to-r from-emerald-950/60 to-slate-800 p-4 rounded-2xl border border-emerald-500/20 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-sm">
+      <div>
+        <h2 id="system-title" class="text-emerald-400 font-bold text-base flex items-center gap-2">
+          <i class="fa-solid fa-bullhorn"></i> Client Order Chatbot Outreach
+        </h2>
+        <p id="system-desc" class="text-xs text-slate-300 mt-0.5">
+          Target: Restaurants, Food Spots, Bakeries & Local Boutiques that take manual WhatsApp orders.
+        </p>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <span class="text-slate-400">Demo Link:</span>
+        <input id="custom-demo-link" type="text" value="https://whatsapp-order-bot-sandy-sigma.vercel.app/admin" 
+          class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-emerald-300 w-52 sm:w-64 focus:outline-none focus:border-emerald-500" 
+          onchange="saveDemoLink(this.value)">
+      </div>
+    </div>
+
+    <!-- Filter & Search Controls -->
+    <div class="bg-slate-800/80 rounded-2xl p-4 border border-slate-700 shadow-sm space-y-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+        <!-- Country Selector -->
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Country / Region</label>
+          <select id="filter-country" onchange="onCountryChange()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-emerald-500">
+            <option value="all">🌍 All Countries</option>
+            <option value="PK" selected>🇵🇰 Pakistan (+92)</option>
+            <option value="US">🇺🇸 United States (+1)</option>
+            <option value="UK">🇬🇧 United Kingdom (+44)</option>
+            <option value="UAE">🇦🇪 UAE / Dubai (+971)</option>
+            <option value="IN">🇮🇳 India (+91)</option>
+          </select>
+        </div>
+
+        <!-- City Selector / Input -->
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">City</label>
+          <input id="filter-city" type="text" placeholder="e.g. Lahore, Karachi, NY..." 
+            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-emerald-500"
+            oninput="renderLeads()">
+        </div>
+
+        <!-- Status Filter -->
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Outreach Status</label>
+          <select id="filter-status" onchange="renderLeads()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-emerald-500">
+            <option value="all">All Statuses</option>
+            <option value="New">🟢 New Lead</option>
+            <option value="Contacted">🟡 Contacted</option>
+            <option value="Demo Sent">🔵 Demo Sent</option>
+            <option value="Interested">🟣 Interested</option>
+            <option value="Closed">🏆 Closed / Deal</option>
+          </select>
+        </div>
+
+        <!-- Search Text -->
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Search Store Name / Phone</label>
+          <div class="relative">
+            <input id="search-query" type="text" placeholder="Search..." 
+              class="w-full bg-slate-900 border border-slate-700 rounded-xl pl-9 pr-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-emerald-500"
+              oninput="renderLeads()">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-500 text-xs"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Action Buttons -->
+      <div class="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-700/60">
+        <div class="flex items-center gap-2">
+          <button onclick="loadSampleLeads()" class="text-xs bg-slate-700/60 hover:bg-slate-700 px-3 py-1.5 rounded-lg border border-slate-600 text-slate-300 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-wand-magic-sparkles text-amber-400"></i> Generate Target Leads
+          </button>
+          <button onclick="openTemplateModal()" class="text-xs bg-slate-700/60 hover:bg-slate-700 px-3 py-1.5 rounded-lg border border-slate-600 text-slate-300 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-pen-to-square text-emerald-400"></i> Edit Pitch Templates
+          </button>
+        </div>
+        <div id="lead-stats" class="text-xs text-slate-400">
+          Showing <span id="count-visible" class="text-emerald-400 font-bold">0</span> leads
+        </div>
+      </div>
+    </div>
+
+    <!-- Leads List Table / Card View -->
+    <div id="leads-container" class="space-y-3">
+      <!-- Generated dynamically -->
+    </div>
+
+  </main>
+
+  <!-- Modal: Edit Pitch Template -->
+  <div id="template-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+        <h3 class="font-bold text-white text-base flex items-center gap-2">
+          <i class="fa-solid fa-message text-emerald-400"></i> Customize WhatsApp Pitch
+        </h3>
+        <button onclick="closeTemplateModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Roman Urdu Pitch (Pakistan / India)</label>
+          <textarea id="tpl-urdu" rows="4" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"></textarea>
+          <p class="text-[11px] text-slate-400 mt-1">Variables: <code class="text-emerald-400">{store_name}</code>, <code class="text-emerald-400">{demo_link}</code></p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">English Pitch (US, UK, UAE & Global)</label>
+          <textarea id="tpl-english" rows="4" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"></textarea>
+          <p class="text-[11px] text-slate-400 mt-1">Variables: <code class="text-emerald-400">{store_name}</code>, <code class="text-emerald-400">{demo_link}</code></p>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-700">
+        <button onclick="closeTemplateModal()" class="px-4 py-2 text-xs bg-slate-700 hover:bg-slate-600 rounded-xl">Cancel</button>
+        <button onclick="saveTemplates()" class="px-4 py-2 text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-medium rounded-xl">Save Templates</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add Custom Lead -->
+  <div id="add-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+        <h3 class="font-bold text-white text-base flex items-center gap-2">
+          <i class="fa-solid fa-store text-emerald-400"></i> Add New Store / Client
+        </h3>
+        <button onclick="closeAddModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Store / Business Name *</label>
+          <input id="add-name" type="text" placeholder="e.g. Al Madina Pizza" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500">
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Country</label>
+            <select id="add-country" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500">
+              <option value="PK">🇵🇰 Pakistan</option>
+              <option value="US">🇺🇸 USA</option>
+              <option value="UK">🇬🇧 UK</option>
+              <option value="UAE">🇦🇪 UAE</option>
+              <option value="IN">🇮🇳 India</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">City</label>
+            <input id="add-city" type="text" placeholder="e.g. Lahore" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">WhatsApp Phone Number *</label>
+          <input id="add-phone" type="text" placeholder="e.g. +923001234567 or 923001234567" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500">
+          <p class="text-[10px] text-slate-500 mt-0.5">Full international format with country code (e.g. 92300..., 1202..., 447...)</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Business Category</label>
+          <input id="add-category" type="text" placeholder="e.g. Fast Food, Bakery, Apparel" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500">
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Current Automation Status</label>
+          <select id="add-automation" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500">
+            <option value="No Bot (Manual Orders)">⚠️ No Bot (Takes Manual WhatsApp Orders)</option>
+            <option value="No Website">❌ No Website / No App</option>
+            <option value="Has Website">🌐 Has Website (Needs WhatsApp Bot)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-700">
+        <button onclick="closeAddModal()" class="px-4 py-2 text-xs bg-slate-700 hover:bg-slate-600 rounded-xl">Cancel</button>
+        <button onclick="saveNewLead()" class="px-4 py-2 text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-medium rounded-xl">Add to Leads</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // State management
+    let activeSystem = 'client'; // 'client' or 'purchase'
+    let demoLink = localStorage.getItem('omni_demo_link') || "https://whatsapp-order-bot-sandy-sigma.vercel.app/admin";
+
+    // Default Templates for both systems
+    const defaultTemplates = {
+      client: {
+        urdu: "Salam {store_name}! Maine dekha aap WhatsApp par manually orders lete hain jisme kafi time lagta hai. Humne ek automated WhatsApp order system banaya hai jo customer ko khud menu dikha kar order book karta hai (Urdu aur English dono mein). Kya main aapko ek 2-minute ka demo link bhejoon?\n\nDemo Link: {demo_link}",
+        english: "Hello {store_name}! We noticed you take customer inquiries and orders on WhatsApp manually. We built an automated WhatsApp Ordering Bot that displays your catalog, takes orders 24/7, and saves your staff hours. Would you like to check out a quick 2-minute live demo?\n\nLive Demo: {demo_link}"
+      },
+      purchase: {
+        urdu: "Salam {store_name}! Humne e-commerce aur retail stores ke liye WhatsApp Purchase Chatbot banaya hai jo customer ko products dikha kar payment aur checkout direct WhatsApp par complete karwata hai. Is se cart abandonment kam hoti hai aur sales barhti hain. Kya aap live demo check karna chahenge?\n\nDemo: {demo_link}",
+        english: "Hi {store_name}! We developed a WhatsApp Purchase & Sales Chatbot for online stores and retailers. It recommends products, handles instant inquiries, and completes checkouts directly inside WhatsApp. Would you be open to seeing a 2-minute live demo?\n\nLive Demo: {demo_link}"
+      }
+    };
+
+    let templates = JSON.parse(localStorage.getItem('omni_templates') || 'null') || defaultTemplates;
+
+    // Initial Sample Database for Pakistan & Global
+    const initialLeads = [
+      {
+        id: 1,
+        system: 'client',
+        name: 'Al-Madina Pizza & Fast Food',
+        country: 'PK',
+        city: 'Lahore',
+        phone: '923001234567',
+        category: 'Fast Food / Pizza',
+        automation: 'No Bot (Manual Orders)',
+        rating: '4.4 ⭐ (320 reviews)',
+        status: 'New',
+        notes: 'Takes manual orders on WhatsApp. Very busy in evening.'
+      },
+      {
+        id: 2,
+        system: 'client',
+        name: 'Gourmet Sweets & Bakers',
+        country: 'PK',
+        city: 'Karachi',
+        phone: '923219876543',
+        category: 'Bakery & Cakes',
+        automation: 'No Bot (Manual Orders)',
+        rating: '4.6 ⭐ (580 reviews)',
+        status: 'New',
+        notes: 'Customers ask for custom cake menus manually.'
+      },
+      {
+        id: 3,
+        system: 'client',
+        name: 'Kababish Grill Corner',
+        country: 'PK',
+        city: 'Islamabad',
+        phone: '923334567890',
+        category: 'BBQ & Restaurant',
+        automation: 'No Bot (Manual Orders)',
+        rating: '4.3 ⭐ (210 reviews)',
+        status: 'Contacted',
+        notes: 'Contacted on WhatsApp on Monday.'
+      },
+      {
+        id: 4,
+        system: 'client',
+        name: 'Brooklyn Slice & Burgers',
+        country: 'US',
+        city: 'New York',
+        phone: '12125550198',
+        category: 'Pizzeria / Diner',
+        automation: 'No Bot (Manual Orders)',
+        rating: '4.7 ⭐ (450 reviews)',
+        status: 'New',
+        notes: 'High delivery volume, needs automated order intake.'
+      },
+      {
+        id: 5,
+        system: 'client',
+        name: 'The Baker Street Cafe',
+        country: 'UK',
+        city: 'London',
+        phone: '442079460912',
+        category: 'Cafe & Brunch',
+        automation: 'No Bot (Manual Orders)',
+        rating: '4.5 ⭐ (310 reviews)',
+        status: 'New',
+        notes: 'Table booking and menu queries via WhatsApp.'
+      },
+      // System 2: Purchase Chatbot leads
+      {
+        id: 6,
+        system: 'purchase',
+        name: 'Libas Collection & Pret',
+        country: 'PK',
+        city: 'Lahore',
+        phone: '923018889900',
+        category: 'Women Fashion / Apparel',
+        automation: 'No Bot (Manual Orders)',
+        rating: '4.5 ⭐ (180 reviews)',
+        status: 'New',
+        notes: 'Instagram page has 45k followers, sells via WhatsApp chat manually.'
+      },
+      {
+        id: 7,
+        system: 'purchase',
+        name: 'Zia Electronics & Mobile',
+        country: 'PK',
+        city: 'Rawalpindi',
+        phone: '923455554433',
+        category: 'Electronics / Gadgets',
+        automation: 'No Website',
+        rating: '4.2 ⭐ (95 reviews)',
+        status: 'New',
+        notes: 'Daily queries about stock & specs handled by 1 person.'
+      },
+      {
+        id: 8,
+        system: 'purchase',
+        name: 'Velvet Footwear & Shoes',
+        country: 'PK',
+        city: 'Faisalabad',
+        phone: '923023344556',
+        category: 'Footwear & Leather',
+        automation: 'No Bot (Manual Orders)',
+        rating: '4.3 ⭐ (140 reviews)',
+        status: 'New',
+        notes: 'Sends shoe pictures manually for shoe size orders.'
+      },
+      {
+        id: 9,
+        system: 'purchase',
+        name: 'Apex Tech Accessories',
+        country: 'US',
+        city: 'Dallas',
+        phone: '19725550143',
+        category: 'E-commerce Retail',
+        automation: 'Has Website',
+        rating: '4.6 ⭐ (320 reviews)',
+        status: 'New',
+        notes: 'Wants WhatsApp automated checkout to reduce cart drops.'
+      },
+      {
+        id: 10,
+        system: 'purchase',
+        name: 'Dubai Luxury Watches & Fragrance',
+        country: 'UAE',
+        city: 'Dubai',
+        phone: '971501234567',
+        category: 'Luxury Perfume & Gifts',
+        automation: 'No Bot (Manual Orders)',
+        rating: '4.8 ⭐ (510 reviews)',
+        status: 'New',
+        notes: 'High ticket orders, WhatsApp VIP checkout.'
+      }
+    ];
+
+    let leads = JSON.parse(localStorage.getItem('omni_leads') || 'null');
+    if (!leads || leads.length === 0) {
+      leads = initialLeads;
+      localStorage.setItem('omni_leads', JSON.stringify(leads));
+    }
+
+    function switchSystem(sys) {
+      activeSystem = sys;
+      const tabClient = document.getElementById('tab-client');
+      const tabPurchase = document.getElementById('tab-purchase');
+      const title = document.getElementById('system-title');
+      const desc = document.getElementById('system-desc');
+
+      if (sys === 'client') {
+        tabClient.className = "flex-1 py-2.5 text-center text-sm font-semibold transition flex items-center justify-center gap-2 tab-active";
+        tabPurchase.className = "flex-1 py-2.5 text-center text-sm font-semibold text-slate-400 hover:text-slate-200 transition flex items-center justify-center gap-2";
+        title.innerHTML = '<i class="fa-solid fa-utensils"></i> System 1: Client Order Chatbot Outreach';
+        desc.innerText = 'Target: Restaurants, Food Spots, Bakeries & Local Boutiques that take manual food/order booking on WhatsApp.';
+      } else {
+        tabPurchase.className = "flex-1 py-2.5 text-center text-sm font-semibold transition flex items-center justify-center gap-2 tab-active";
+        tabClient.className = "flex-1 py-2.5 text-center text-sm font-semibold text-slate-400 hover:text-slate-200 transition flex items-center justify-center gap-2";
+        title.innerHTML = '<i class="fa-solid fa-bag-shopping"></i> System 2: Purchase Chatbot Outreach';
+        desc.innerText = 'Target: Retail brands, E-commerce stores, Boutiques, Electronics shops that need WhatsApp Sales & Checkout.';
+      }
+
+      renderLeads();
+    }
+
+    function onCountryChange() {
+      renderLeads();
+    }
+
+    function saveDemoLink(val) {
+      demoLink = val.trim();
+      localStorage.setItem('omni_demo_link', demoLink);
+    }
+
+    function renderLeads() {
+      const container = document.getElementById('leads-container');
+      const countryFilter = document.getElementById('filter-country').value;
+      const cityFilter = document.getElementById('filter-city').value.toLowerCase().trim();
+      const statusFilter = document.getElementById('filter-status').value;
+      const searchQuery = document.getElementById('search-query').value.toLowerCase().trim();
+
+      const filtered = leads.filter(item => {
+        if (item.system !== activeSystem) return false;
+        if (countryFilter !== 'all' && item.country !== countryFilter) return false;
+        if (cityFilter && !item.city.toLowerCase().includes(cityFilter)) return false;
+        if (statusFilter !== 'all' && item.status !== statusFilter) return false;
+        if (searchQuery) {
+          const match = item.name.toLowerCase().includes(searchQuery) ||
+                        item.phone.includes(searchQuery) ||
+                        item.category.toLowerCase().includes(searchQuery);
+          if (!match) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('count-visible').innerText = filtered.length;
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-slate-800 rounded-2xl p-10 text-center border border-slate-700/80">
+            <i class="fa-solid fa-store-slash text-4xl text-slate-600 mb-3"></i>
+            <h3 class="font-bold text-slate-300">No stores found</h3>
+            <p class="text-xs text-slate-500 mt-1">Try changing filters or click "Generate Target Leads" above.</p>
+          </div>
+        `;
+        return;
+      }
+
+      let html = '';
+      filtered.forEach(lead => {
+        const isUrdu = (lead.country === 'PK' || lead.country === 'IN');
+        const langBadge = isUrdu 
+          ? '<span class="bg-amber-500/10 text-amber-400 border border-amber-500/30 text-[10px] px-2 py-0.5 rounded-full font-medium">🇵🇰 Roman Urdu Pitch</span>'
+          : '<span class="bg-blue-500/10 text-blue-400 border border-blue-500/30 text-[10px] px-2 py-0.5 rounded-full font-medium">🌐 English Pitch</span>';
+
+        const statusColors = {
+          'New': 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
+          'Contacted': 'bg-amber-500/10 text-amber-400 border-amber-500/30',
+          'Demo Sent': 'bg-blue-500/10 text-blue-400 border-blue-500/30',
+          'Interested': 'bg-purple-500/10 text-purple-400 border-purple-500/30',
+          'Closed': 'bg-green-500 text-white font-bold'
+        };
+
+        html += `
+          <div class="bg-slate-800/95 border border-slate-700/80 rounded-2xl p-4 shadow-sm hover:border-slate-600 transition flex flex-col md:flex-row md:items-center justify-between gap-4">
+            
+            <div class="space-y-1.5 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <h4 class="font-bold text-white text-base">${lead.name}</h4>
+                ${langBadge}
+                <span class="text-[10px] text-slate-400 bg-slate-900 px-2 py-0.5 rounded-md border border-slate-700 font-mono">${lead.category}</span>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3 text-xs text-slate-400">
+                <span><i class="fa-solid fa-location-dot text-rose-400 mr-1"></i> ${lead.city}, ${lead.country}</span>
+                <span><i class="fa-brands fa-whatsapp text-emerald-400 mr-1"></i> +${lead.phone}</span>
+                <span><i class="fa-solid fa-star text-amber-400 mr-1"></i> ${lead.rating}</span>
+                <span class="text-rose-300 bg-rose-950/40 px-2 py-0.5 rounded border border-rose-800/50 text-[11px] font-medium">
+                  <i class="fa-solid fa-triangle-exclamation mr-1"></i> ${lead.automation}
+                </span>
+              </div>
+
+              ${lead.notes ? `<p class="text-xs text-slate-400 italic bg-slate-900/60 px-3 py-1.5 rounded-lg border border-slate-800"><i class="fa-regular fa-note-sticky mr-1.5 text-slate-500"></i> ${lead.notes}</p>` : ''}
+            </div>
+
+            <!-- Action Controls -->
+            <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 border-t md:border-t-0 border-slate-700/70 pt-3 md:pt-0">
+              
+              <!-- Status selector -->
+              <select onchange="updateStatus(${lead.id}, this.value)" class="text-xs bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 font-medium focus:outline-none focus:border-emerald-500 text-slate-300">
+                <option value="New" ${lead.status === 'New' ? 'selected' : ''}>🟢 New</option>
+                <option value="Contacted" ${lead.status === 'Contacted' ? 'selected' : ''}>🟡 Contacted</option>
+                <option value="Demo Sent" ${lead.status === 'Demo Sent' ? 'selected' : ''}>🔵 Demo Sent</option>
+                <option value="Interested" ${lead.status === 'Interested' ? 'selected' : ''}>🟣 Interested</option>
+                <option value="Closed" ${lead.status === 'Closed' ? 'selected' : ''}>🏆 Won / Deal</option>
+              </select>
+
+              <!-- Send WhatsApp Pitch Button -->
+              <button onclick="sendPitch(${lead.id})" class="text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-4 py-2.5 rounded-xl shadow-md flex items-center gap-2 transition active:scale-95">
+                <i class="fa-brands fa-whatsapp text-base"></i>
+                <span>Send Pitch</span>
+              </button>
+
+              <!-- Delete button -->
+              <button onclick="deleteLead(${lead.id})" class="text-xs text-slate-500 hover:text-rose-400 p-2 transition" title="Delete lead">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    function sendPitch(leadId) {
+      const lead = leads.find(l => l.id === leadId);
+      if (!lead) return;
+
+      const isUrdu = (lead.country === 'PK' || lead.country === 'IN');
+      const sysTemplates = templates[activeSystem] || defaultTemplates[activeSystem];
+      let pitch = isUrdu ? sysTemplates.urdu : sysTemplates.english;
+
+      // Replace variables
+      pitch = pitch.replace(/{store_name}/g, lead.name);
+      pitch = pitch.replace(/{demo_link}/g, demoLink);
+
+      // Clean phone number (digits only)
+      let phoneDigits = lead.phone.replace(/[^0-9]/g, '');
+
+      // Build WhatsApp URL
+      const waUrl = `https://wa.me/${phoneDigits}?text=${encodeURIComponent(pitch)}`;
+
+      // Auto mark as Contacted if it was New
+      if (lead.status === 'New') {
+        lead.status = 'Contacted';
+        saveLeads();
+        renderLeads();
+      }
+
+      // Open WhatsApp
+      window.open(waUrl, '_blank');
+    }
+
+    function updateStatus(leadId, newStatus) {
+      const lead = leads.find(l => l.id === leadId);
+      if (lead) {
+        lead.status = newStatus;
+        saveLeads();
+        renderLeads();
+      }
+    }
+
+    function deleteLead(leadId) {
+      if (confirm('Are you sure you want to delete this lead?')) {
+        leads = leads.filter(l => l.id !== leadId);
+        saveLeads();
+        renderLeads();
+      }
+    }
+
+    function saveLeads() {
+      localStorage.setItem('omni_leads', JSON.stringify(leads));
+    }
+
+    // Modal & Templates logic
+    function openTemplateModal() {
+      const sysTemplates = templates[activeSystem] || defaultTemplates[activeSystem];
+      document.getElementById('tpl-urdu').value = sysTemplates.urdu;
+      document.getElementById('tpl-english').value = sysTemplates.english;
+      document.getElementById('template-modal').classList.remove('hidden');
+    }
+
+    function closeTemplateModal() {
+      document.getElementById('template-modal').classList.add('hidden');
+    }
+
+    function saveTemplates() {
+      if (!templates[activeSystem]) templates[activeSystem] = {};
+      templates[activeSystem].urdu = document.getElementById('tpl-urdu').value;
+      templates[activeSystem].english = document.getElementById('tpl-english').value;
+      localStorage.setItem('omni_templates', JSON.stringify(templates));
+      closeTemplateModal();
+      alert('Templates saved successfully!');
+    }
+
+    // Modal Add Lead logic
+    function openAddModal() {
+      document.getElementById('add-name').value = '';
+      document.getElementById('add-phone').value = '';
+      document.getElementById('add-city').value = '';
+      document.getElementById('add-category').value = '';
+      document.getElementById('add-modal').classList.remove('hidden');
+    }
+
+    function closeAddModal() {
+      document.getElementById('add-modal').classList.add('hidden');
+    }
+
+    function saveNewLead() {
+      const name = document.getElementById('add-name').value.trim();
+      const phone = document.getElementById('add-phone').value.trim();
+      const country = document.getElementById('add-country').value;
+      const city = document.getElementById('add-city').value.trim() || 'Lahore';
+      const category = document.getElementById('add-category').value.trim() || 'Retail Shop';
+      const automation = document.getElementById('add-automation').value;
+
+      if (!name || !phone) {
+        alert('Please fill in Store Name and Phone Number.');
+        return;
+      }
+
+      const newLead = {
+        id: Date.now(),
+        system: activeSystem,
+        name: name,
+        country: country,
+        city: city,
+        phone: phone.replace(/[^0-9]/g, ''),
+        category: category,
+        automation: automation,
+        rating: 'New Lead ⭐',
+        status: 'New',
+        notes: 'Added manually via Outreach Hub.'
+      };
+
+      leads.unshift(newLead);
+      saveLeads();
+      closeAddModal();
+      renderLeads();
+    }
+
+    function loadSampleLeads() {
+      const moreLeads = [
+        {
+          id: Date.now() + 1,
+          system: activeSystem,
+          name: activeSystem === 'client' ? 'Spice & Rice Biryani House' : 'Urban Leather & Jackets',
+          country: 'PK',
+          city: 'Karachi',
+          phone: '923112233445',
+          category: activeSystem === 'client' ? 'Biryani & Desi Food' : 'Leather Bags & Apparel',
+          automation: 'No Bot (Manual Orders)',
+          rating: '4.5 ⭐ (290 reviews)',
+          status: 'New',
+          notes: 'High customer inquiry volume on WhatsApp.'
+        },
+        {
+          id: Date.now() + 2,
+          system: activeSystem,
+          name: activeSystem === 'client' ? 'Cakes & Bakes Express' : 'Smart Gizmos Store',
+          country: 'PK',
+          city: 'Faisalabad',
+          phone: '923223344556',
+          category: activeSystem === 'client' ? 'Bakery' : 'Mobile Accessories',
+          automation: 'No Bot (Manual Orders)',
+          rating: '4.3 ⭐ (110 reviews)',
+          status: 'New',
+          notes: 'No automated bot found; replies manually.'
+        },
+        {
+          id: Date.now() + 3,
+          system: activeSystem,
+          name: activeSystem === 'client' ? 'The Taco Truck & Grill' : 'EcoGlow Organic Skincare',
+          country: 'US',
+          city: 'Houston',
+          phone: '17135550187',
+          category: activeSystem === 'client' ? 'Mexican / Food Truck' : 'Beauty & Cosmetics',
+          automation: 'No Bot (Manual Orders)',
+          rating: '4.7 ⭐ (380 reviews)',
+          status: 'New',
+          notes: 'Active social media, ordering handled via WhatsApp/SMS.'
+        }
+      ];
+
+      leads = [...moreLeads, ...leads];
+      saveLeads();
+      renderLeads();
+      alert('Added fresh target leads for ' + (activeSystem === 'client' ? 'Client Order Bot' : 'Purchase Chatbot') + '!');
+    }
+
+    function exportData() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(leads, null, 2));
+      const dlAnchorElem = document.createElement('a');
+      dlAnchorElem.setAttribute("href", dataStr);
+      dlAnchorElem.setAttribute("download", `outreach_leads_${activeSystem}.json`);
+      dlAnchorElem.click();
+    }
+
+    // Initial render
+    document.getElementById('custom-demo-link').value = demoLink;
+    renderLeads();
+  </script>
+</body>
+</html>
