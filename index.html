@@ -262,12 +262,20 @@
     // Default Templates for both systems
     const defaultTemplates = {
       client: {
-        urdu: "Salam {store_name}! Maine dekha aap WhatsApp par manually orders lete hain jisme kafi time lagta hai. Humne ek automated WhatsApp order system banaya hai jo customer ko khud menu dikha kar order book karta hai (Urdu aur English dono mein). Kya main aapko ek 2-minute ka demo link bhejoon?\n\nDemo Link: {demo_link}",
-        english: "Hello {store_name}! We noticed you take customer inquiries and orders on WhatsApp manually. We built an automated WhatsApp Ordering Bot that displays your catalog, takes orders 24/7, and saves your staff hours. Would you like to check out a quick 2-minute live demo?\n\nLive Demo: {demo_link}"
+        step1_urdu: "Salam {store_name}! Kya aap delivery aur customer orders WhatsApp par lete hain?",
+        step1_english: "Hello {store_name}! Do you take delivery and customer orders directly on WhatsApp?",
+        step2_urdu: "Bohat khoob! Humne restaurants aur food spots ke liye ek auto-order WhatsApp system banaya hai jo customer ko khud menu dikha kar order book karta hai. Kya main aapko 1-minute ka demo link bhejoon?\n\nDemo: {demo_link}",
+        step2_english: "Awesome! We built an automated WhatsApp Ordering Bot that displays your menu and books orders 24/7. Would you like to check out a quick 1-minute demo?\n\nDemo: {demo_link}",
+        urdu: "Salam {store_name}! Kya aap delivery aur customer orders WhatsApp par lete hain?",
+        english: "Hello {store_name}! Do you take delivery and customer orders directly on WhatsApp?"
       },
       purchase: {
-        urdu: "Salam {store_name}! Humne e-commerce aur retail stores ke liye WhatsApp Purchase Chatbot banaya hai jo customer ko products dikha kar payment aur checkout direct WhatsApp par complete karwata hai. Is se cart abandonment kam hoti hai aur sales barhti hain. Kya aap live demo check karna chahenge?\n\nDemo: {demo_link}",
-        english: "Hi {store_name}! We developed a WhatsApp Purchase & Sales Chatbot for online stores and retailers. It recommends products, handles instant inquiries, and completes checkouts directly inside WhatsApp. Would you be open to seeing a 2-minute live demo?\n\nLive Demo: {demo_link}"
+        step1_urdu: "Salam {store_name}! Kya aapke store ki products WhatsApp par direct order ki ja sakti hain?",
+        step1_english: "Hello {store_name}! Can customers order your products directly on WhatsApp?",
+        step2_urdu: "Zabardast! Humne online stores ke liye WhatsApp Purchase Bot banaya hai jo customer ko catalog dikha kar direct order lock karta hai. Kya main aapko demo link bhejoon?\n\nDemo: {demo_link}",
+        step2_english: "Great! We built a WhatsApp Sales Bot for online retailers that showcases products and takes orders automatically. Would you like a quick demo?\n\nDemo: {demo_link}",
+        urdu: "Salam {store_name}! Kya aapke store ki products WhatsApp par direct order ki ja sakti hain?",
+        english: "Hello {store_name}! Can customers order your products directly on WhatsApp?"
       }
     };
 
@@ -528,11 +536,17 @@
                 <option value="Closed" ${lead.status === 'Closed' ? 'selected' : ''}>🏆 Won / Deal</option>
               </select>
 
-              <!-- Send WhatsApp Pitch Button -->
-              <button onclick="sendPitch(${lead.id})" class="text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-4 py-2.5 rounded-xl shadow-md flex items-center gap-2 transition active:scale-95">
-                <i class="fa-brands fa-whatsapp text-base"></i>
-                <span>Send Pitch</span>
-              </button>
+              <!-- 2-Step WhatsApp Buttons -->
+              <div class="flex items-center gap-1.5">
+                <button onclick="sendStepMessage(${lead.id}, 1)" class="text-[11px] bg-slate-700 hover:bg-slate-600 text-white font-medium px-2.5 py-2 rounded-xl shadow flex items-center gap-1.5 transition active:scale-95" title="Step 1: Simple Inquiry (No Offer)">
+                  <i class="fa-brands fa-whatsapp text-emerald-400"></i>
+                  <span>1. Sawal</span>
+                </button>
+                <button onclick="sendStepMessage(${lead.id}, 2)" class="text-[11px] bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-2.5 py-2 rounded-xl shadow flex items-center gap-1.5 transition active:scale-95" title="Step 2: Demo Link (Reply aane par)">
+                  <i class="fa-solid fa-link text-xs"></i>
+                  <span>2. Demo</span>
+                </button>
+              </div>
 
               <!-- Delete button -->
               <button onclick="deleteLead(${lead.id})" class="text-xs text-slate-500 hover:text-rose-400 p-2 transition" title="Delete lead">
@@ -546,33 +560,39 @@
       container.innerHTML = html;
     }
 
-    function sendPitch(leadId) {
+    function sendStepMessage(leadId, step) {
       const lead = leads.find(l => l.id === leadId);
       if (!lead) return;
 
-      const isUrdu = (lead.country === 'PK' || lead.country === 'IN');
+      const isUrdu = (lead.country === "PK" || lead.country === "IN");
       const sysTemplates = templates[activeSystem] || defaultTemplates[activeSystem];
-      let pitch = isUrdu ? sysTemplates.urdu : sysTemplates.english;
-
-      // Replace variables
-      pitch = pitch.replace(/{store_name}/g, lead.name);
-      pitch = pitch.replace(/{demo_link}/g, demoLink);
-
-      // Clean phone number (digits only)
-      let phoneDigits = lead.phone.replace(/[^0-9]/g, '');
-
-      // Build WhatsApp URL
-      const waUrl = `https://wa.me/${phoneDigits}?text=${encodeURIComponent(pitch)}`;
-
-      // Auto mark as Contacted if it was New
-      if (lead.status === 'New') {
-        lead.status = 'Contacted';
-        saveLeads();
-        renderLeads();
+      
+      let text = "";
+      if (step === 1) {
+        text = isUrdu ? (sysTemplates.step1_urdu || sysTemplates.urdu) : (sysTemplates.step1_english || sysTemplates.english);
+      } else {
+        text = isUrdu ? (sysTemplates.step2_urdu || sysTemplates.urdu) : (sysTemplates.step2_english || sysTemplates.english);
       }
 
-      // Open WhatsApp
-      window.open(waUrl, '_blank');
+      text = text.replace(/{store_name}/g, lead.name);
+      text = text.replace(/{demo_link}/g, demoLink);
+
+      let phoneDigits = lead.phone.replace(/[^0-9]/g, "");
+      const waUrl = `https://wa.me/${phoneDigits}?text=${encodeURIComponent(text)}`;
+
+      if (step === 1 && lead.status === "New") {
+        lead.status = "Contacted";
+      } else if (step === 2) {
+        lead.status = "Demo Sent";
+      }
+      saveLeads();
+      renderLeads();
+
+      window.open(waUrl, "_blank");
+    }
+
+    function sendPitch(leadId) {
+      sendStepMessage(leadId, 1);
     }
 
     function updateStatus(leadId, newStatus) {
